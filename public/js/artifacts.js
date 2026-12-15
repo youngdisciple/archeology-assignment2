@@ -8,11 +8,12 @@ const api = new FetchWrapper();
  * @returns {{artifact_name: string, artifact_type: string, condition: string}|undefined}
  */
 function readFilters() {
-  // TODO: Add value under and over.
   return {
     artifact_name: document.querySelector("#artifact-name").value.trim(),
     artifact_type: document.querySelector("#artifact-type").value.trim(),
-    condition: document.querySelector("#artifact-condition").value.trim()
+    condition: document.querySelector("#artifact-condition").value.trim(),
+    under_estimated_value: document.querySelector("#artifact-under").value.trim(),
+    over_estimated_value: document.querySelector("#artifact-over").value.trim()
   }
 }
 
@@ -27,7 +28,7 @@ function validateFilters(filters) {
   let errors = [];
   let validConditions = ['mint', 'excellent', 'good', 'fair', 'poor'];
 
-  const condition = filters.condition;
+  const condition = filters.condition.toLowerCase();
   if(filters.condition && validConditions.includes(condition)){
     //only check if it figures inside the valid condition IF it's not null
     errors.push(
@@ -35,9 +36,28 @@ function validateFilters(filters) {
     );
   }
 
-  // TODO: under over value
+  const uev = filters.under_estimated_value;
+  const oev = filters.over_estimated_value;
+
+  errors.push(...validateEstimatedValues(uev, oev));
 
   return errors;
+}
+
+function validateEstimatedValues(...n) {
+  for(const x of n){
+    const amount = Number(x);
+
+    if (!Number.isFinite(amount)) {
+      return ['Estimated values must be a number.'];
+    }
+
+    if (amount < 0) {
+      return ['Estimated values must be positive.'];
+    }
+
+    return [];
+  }
 }
 
 /**
@@ -66,7 +86,6 @@ async function getArtifacts(filters) {
   try {
     return await api.sendRequest(url);
   } catch (error) {
-    console.log(error);
     showErrors([error]);
     return;
   }
@@ -104,23 +123,16 @@ function renderArtifacts(artifacts) {
  * @returns {void}
  */
 function showErrors(messages) {
-  // TODO: Clear #artifact-error-list and append each message using textContent.
-  // TODO: Toggle d-none on #artifact-errors based on whether messages exist.
   const alert = document.querySelector('#artifact-errors');
   const list = document.querySelector('#artifact-error-list');
-  const hasError = messages.length === 0 ? false : true;
 
-  // clear
   list.replaceChildren();
+  alert.classList.toggle('d-none', messages.length === 0);
 
-  alert.classList.toggle('d-none', !hasError);
-
-  if(hasError) {
-    for (const message of messages) {
-      const item = document.createElement('li');
-      item.textContent = message;
-      list.appendChild(item);
-    }
+  for (const message of messages) {
+    const item = document.createElement('li');
+    item.textContent = message;
+    list.appendChild(item);
   }
 }
 
@@ -131,17 +143,21 @@ function showErrors(messages) {
  * @returns {void}
  */
 async function handleFilterSubmit(event) {
-  // TODO: Read filters, validate them, and stop if there are validation errors.
-  // TODO: Await getArtifacts and pass the response's data to renderArtifacts.
   event.preventDefault();
 
+  showErrors([]);
+
   const filters = readFilters();
-  const messages = validateFilters(filters);
+  const errors = validateFilters(filters);
+
+  // early return
+  if (errors.length > 0) {
+    return;
+  }
+
   const response = await getArtifacts(filters);
 
-  if (response) {
-    renderArtifacts(response.data);
-  }
+  renderArtifacts(response.data);
 }
 
 document.querySelector('#artifact-filters').addEventListener('submit', handleFilterSubmit);
