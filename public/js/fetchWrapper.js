@@ -7,10 +7,10 @@ export class FetchWrapper {
   /**
    * Sends an HTTP request using the Fetch API.
    *
-   * @param {string} uri The URI of the resource to request.
-   * @param {Object} [options={}] Optional configuration object for the request.
-   * @returns {Promise<Object>} A promise that resolves with the parsed JSON response body.
-   * @throws {Error} Throws an error if the request fails (network errors or non-2xx status codes).
+   * @param {string|URL} uri The URI of the resource to request.
+   * @param {object} [options={}] Optional configuration object for the request.
+   * @returns {Promise<object>} A promise that resolves with the parsed JSON response body.
+   * @throws {Error} If the request fails or the response is invalid JSON.
    */
   async sendRequest(uri, options = {}) {
     const defaultOptions = {
@@ -40,7 +40,17 @@ export class FetchWrapper {
   }
 }
 
+/**
+ * Represents an HTTP error with details from the server.
+ */
 export class CustomError extends Error {
+  /**
+   * Creates an HTTP error.
+   *
+   * @param {string} message The error message.
+   * @param {number} code The HTTP status code.
+   * @param {object} details The error details from the server.
+   */
   constructor(message, code, details) {
     super(message);
     this.name = this.constructor.name;

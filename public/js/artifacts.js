@@ -15,9 +15,9 @@ let artifactFilters;
 let artifactPage;
 
 /**
- * Reads the artifact name, type, and condition from the filter form.
+ * Reads the artifact filters from the form.
  *
- * @returns {{artifact_name: string, artifact_type: string, condition: string}|undefined}
+ * @returns {object} The trimmed filter values.
  */
 function readFilters() {
   return {
@@ -30,11 +30,10 @@ function readFilters() {
 }
 
 /**
- * Validates filter values before a request is sent.
+ * Validates the artifact filters.
  *
- * @param {{artifact_name: string, artifact_type: string, condition: string}} filters
- *     The values entered by the user.
- * @returns {string[]|undefined} Validation messages once implemented.
+ * @param {object} filters The artifact filters.
+ * @returns {string[]} The validation errors.
  */
 function validateFilters(filters) {
   let errors = [];
@@ -56,6 +55,12 @@ function validateFilters(filters) {
   return errors;
 }
 
+/**
+ * Checks that estimated values are finite and nonnegative.
+ *
+ * @param {...string} n The values entered in the form.
+ * @returns {string[]} The first error or an empty array.
+ */
 function validateEstimatedValues(...n) {
   for(const x of n){
     const amount = Number(x);
@@ -73,9 +78,10 @@ function validateEstimatedValues(...n) {
 }
 
 /**
- * Fetches a page of artifacts matching the validated filters.
- * @param {object} filters The validated filter values.
- * @param {number} page The page to request.
+ * Fetches and displays a page of matching artifacts.
+ *
+ * @param {object} filters The artifact filters.
+ * @param {number} [page=1] The page to request.
  * @returns {Promise<boolean>} Whether the results were updated.
  */
 async function getArtifacts(filters, page = 1) {
@@ -115,8 +121,8 @@ async function getArtifacts(filters, page = 1) {
  * Renders artifact records as rows in the results table.
  *
  * @param {object[]} artifacts The records from the API response's data property.
- * @param {HTMLTableSectionElement} resultsBody The destination table body.
- * @param {boolean} allowDelete Whether to render a delete button for each artifact.
+ * @param {HTMLElement} resultsBody The destination table body.
+ * @param {boolean} [allowDelete=false] Whether to render a delete button for each artifact.
  * @returns {void}
  */
 function renderArtifacts(artifacts, resultsBody, allowDelete = false) {
@@ -149,7 +155,7 @@ function renderArtifacts(artifacts, resultsBody, allowDelete = false) {
  * Displays error messages in the Bootstrap alert, or hides it for an empty list.
  *
  * @param {string[]} messages The validation or request errors to display.
- * @param {HTMLElement} alert The error alert for the requesting view.
+ * @param {HTMLElement} [alert=artifactErrors] The error alert for the requesting view.
  * @returns {void}
  */
 function showErrors(messages, alert = artifactErrors) {
@@ -165,12 +171,26 @@ function showErrors(messages, alert = artifactErrors) {
   }
 }
 
+/**
+ * Shows a success message or hides the alert for an empty string.
+ *
+ * @param {string} message The message to display.
+ * @returns {void}
+ */
 function showSuccess(message) {
   const alert = document.querySelector('#artifact-success');
   alert.textContent = message;
   alert.classList.toggle('d-none', message === '');
 }
 
+/**
+ * Displays pagination controls when there is more than one page.
+ *
+ * @param {HTMLElement} nav The pagination container.
+ * @param {object} meta The current page and total page count.
+ * @param {Function} onPage The function called with the selected page number.
+ * @returns {void}
+ */
 function renderPagination(nav, meta, onPage) {
   const list = nav.querySelector('ul');
   list.replaceChildren();
@@ -185,6 +205,13 @@ function renderPagination(nav, meta, onPage) {
 
   nav.querySelector('p').textContent = `Page ${current} of ${last}`;
 
+  /**
+   * Adds a button to the pagination controls.
+   *
+   * @param {string|number} label The button text or page number.
+   * @param {number} page The page to open.
+   * @returns {void}
+   */
   function addButton(label, page) {
     const item = document.createElement('li');
     item.className = 'page-item';
@@ -227,6 +254,12 @@ function renderPagination(nav, meta, onPage) {
   addButton('Next', current + 1);
 }
 
+/**
+ * Validates the filters and searches for artifacts.
+ *
+ * @param {SubmitEvent} event The form submission event.
+ * @returns {void}
+ */
 function handleFilterSubmit(event) {
   event.preventDefault();
   showSuccess('');
@@ -244,6 +277,13 @@ function handleFilterSubmit(event) {
 
 document.querySelector('#artifact-filters').addEventListener('submit', handleFilterSubmit);
 
+/**
+ * Fetches and displays a page of artifacts from a museum.
+ *
+ * @param {string} museumId The museum ID.
+ * @param {number} [page=1] The page to request.
+ * @returns {Promise<void>}
+ */
 async function getMuseumArtifacts(museumId, page = 1) {
   const search = document.querySelector('#museum-artifact-search');
   const results = document.querySelector('#museum-artifact-results');
@@ -266,6 +306,12 @@ async function getMuseumArtifacts(museumId, page = 1) {
   }
 }
 
+/**
+ * Validates the museum ID and requests its artifacts.
+ *
+ * @param {SubmitEvent} event The form submission event.
+ * @returns {void}
+ */
 function handleMuseumSubmit(event) {
   event.preventDefault();
 
@@ -283,7 +329,9 @@ document.querySelector('#museum-artifacts-form').addEventListener('submit', hand
 
 /**
  * Validates the league filters before searching TheSportsDB.
- * @param {SubmitEvent} event The search form submission.
+ *
+ * @param {SubmitEvent} event The form submission event.
+ * @returns {void}
  */
 function handleSportsDBSubmit(event) {
   event.preventDefault();
@@ -301,6 +349,7 @@ function handleSportsDBSubmit(event) {
 
 /**
  * Fetches leagues matching the supplied filters.
+ *
  * @param {string} sport The sport name or an empty string.
  * @param {string} country The country name or an empty string.
  * @returns {Promise<void>}
@@ -331,8 +380,10 @@ async function getLeagues(sport, country) {
 }
 
 /**
- * Replaces the league table rows and shows a message for an empty search result.
+ * Displays the matching leagues or a message if none were found.
+ *
  * @param {object[]} leagues The matching leagues.
+ * @returns {void}
  */
 function renderLeagues(leagues) {
   const results = document.querySelector('#sportsdb-results');
@@ -351,6 +402,11 @@ function renderLeagues(leagues) {
 
 document.querySelector('#sportsdb-form').addEventListener('submit', handleSportsDBSubmit);
 
+/**
+ * Reads the artifact creation form.
+ *
+ * @returns {object} The artifact details with empty fields omitted.
+ */
 function readCreateForm() {
   const fields = {
     artifact_name: document.querySelector('#create-artifact-name').value.trim(),
@@ -373,6 +429,12 @@ function readCreateForm() {
   return artifact;
 }
 
+/**
+ * Validates the form and submits the new artifact.
+ *
+ * @param {SubmitEvent} event The form submission event.
+ * @returns {Promise<void>}
+ */
 async function handleCreateSubmit(event) {
   event.preventDefault();
 
@@ -428,6 +490,12 @@ async function handleCreateSubmit(event) {
 
 document.querySelector('#artifact-create').addEventListener('submit', handleCreateSubmit);
 
+/**
+ * Deletes an artifact after confirmation.
+ *
+ * @param {object} artifact The artifact to delete.
+ * @returns {Promise<void>}
+ */
 async function deleteArtifact(artifact) {
   const {artifact_id: artifactId, artifact_name: name} = artifact;
   artifactSearch.disabled = true;
