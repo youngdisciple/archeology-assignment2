@@ -33,14 +33,23 @@ class ArtifactsController extends BaseController
     * @return Response
     */
     public function index(Request $request, Response $response): Response {
-        // filters and sorting
         $params = $request->getQueryParams();
 
         if (!empty($params)) {
+            $positiveInteger = ['options' => ['min_range' => 1]];
+
+            foreach (['page', 'page_size'] as $key) {
+                if (isset($params[$key]) && !filter_var($params[$key], FILTER_VALIDATE_INT, $positiveInteger)) {
+                    throw new HttpBadRequestException($request, "The $key parameter must be a positive whole number.");
+                }
+            }
+
             $this->artifactsModel->setPaginationOptions(
                 $params['page'] ?? null,
                 $params['page_size'] ?? null
             );
+
+            unset($params['page'], $params['page_size']);
 
             $rules = [
                 "artifact_name" => fn() => true, // No rules, free pass
@@ -54,7 +63,7 @@ class ArtifactsController extends BaseController
                 'order' => fn($v) => in_array($v, ['asc', 'desc'])
             ];
 
-            $params = ValidationHelper::validateParams($request, $rules);
+            $params = ValidationHelper::validateParams($request->withQueryParams($params), $rules);
         }
 
         $artifacts = $this->artifactsModel->getArtifacts($params);
@@ -112,7 +121,6 @@ class ArtifactsController extends BaseController
             "code" => 200,
             "status" => 'OK',
             "message" => 'The artifact(s) were created successfully',
-            "description" => $result->getErrors()
         ];
 
         return $this->renderJson($response, $responseData, $responseData['code']);

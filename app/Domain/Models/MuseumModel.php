@@ -261,7 +261,10 @@ class MuseumModel extends BaseModel
             ]
         ];
 
+        $filters['sort'] ??= 'artifact_id';
+
         $sortableFields = [
+            'artifact_id',
             'artifact_name',
             'estimated_value',
             'condition'
