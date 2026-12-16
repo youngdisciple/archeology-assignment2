@@ -198,8 +198,44 @@
             </div>
             <div class="tab-pane" id="sportsdb-pane" role="tabpanel"
                  aria-labelledby="sportsdb-tab" tabindex="0">
-                <h2 class="h4">SportsDB</h2>
-                <p>Sports league search will be available here.</p>
+                <div id="sportsdb-errors" class="alert alert-danger d-none" role="alert">
+                    <ul id="sportsdb-error-list" class="mb-0"></ul>
+                </div>
+
+                <fieldset id="sportsdb-search" aria-labelledby="sportsdb-heading">
+                    <div class="mb-4">
+                        <h2 id="sportsdb-heading" class="h4">Search leagues</h2>
+                        <form id="sportsdb-form" class="row g-3 align-items-end" aria-labelledby="sportsdb-heading" novalidate>
+                            <div class="col-md-4">
+                                <label for="sportsdb-sport" class="form-label">Sport</label>
+                                <input type="text" id="sportsdb-sport" name="s" class="form-control">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="sportsdb-country" class="form-label">Country</label>
+                                <input type="text" id="sportsdb-country" name="c" class="form-control">
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-primary">Search</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <h2 class="h4">Results</h2>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th scope="col">ID</th>
+                                    <th scope="col">League</th>
+                                    <th scope="col">Sport</th>
+                                    <th scope="col">Country</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sportsdb-results"></tbody>
+                        </table>
+                    </div>
+                    <p id="sportsdb-empty" role="status" hidden>No leagues found.</p>
+                </fieldset>
             </div>
         </div>
     </div>

@@ -4,6 +4,7 @@ const api = new FetchWrapper();
 
 const artifactErrors = document.querySelector('#artifact-errors');
 const museumErrors = document.querySelector('#museum-artifact-errors');
+const sportsDBErrors = document.querySelector('#sportsdb-errors');
 
 const artifactSearch = document.querySelector('#artifact-search');
 const artifactResults = document.querySelector('#artifact-results');
@@ -279,6 +280,76 @@ function handleMuseumSubmit(event) {
 }
 
 document.querySelector('#museum-artifacts-form').addEventListener('submit', handleMuseumSubmit);
+
+/**
+ * Validates the league filters before searching TheSportsDB.
+ * @param {SubmitEvent} event The search form submission.
+ */
+function handleSportsDBSubmit(event) {
+  event.preventDefault();
+
+  const sport = document.querySelector('#sportsdb-sport').value.trim();
+  const country = document.querySelector('#sportsdb-country').value.trim();
+
+  if (!sport && !country) {
+    showErrors(['Enter a sport or a country.'], sportsDBErrors);
+    return;
+  }
+
+  getLeagues(sport, country);
+}
+
+/**
+ * Fetches leagues matching the supplied filters.
+ * @param {string} sport The sport name or an empty string.
+ * @param {string} country The country name or an empty string.
+ * @returns {Promise<void>}
+ */
+async function getLeagues(sport, country) {
+  const url = new URL('https://www.thesportsdb.com/api/v1/json/123/search_all_leagues.php');
+  if (sport) {
+    url.searchParams.set('s', sport);
+  }
+  if (country) {
+    url.searchParams.set('c', country);
+  }
+
+  showErrors([], sportsDBErrors);
+
+  try {
+    const response = await api.sendRequest(url);
+    // TheSportsDB calls its league list "countries" and returns null for no matches.
+    if (response.countries !== null && !Array.isArray(response.countries)) {
+      throw new Error('Unexpected league data.');
+    }
+    renderLeagues(response.countries ?? []);
+  } catch {
+    document.querySelector('#sportsdb-results').replaceChildren();
+    document.querySelector('#sportsdb-empty').hidden = true;
+    showErrors(['Could not load leagues. Please try again.'], sportsDBErrors);
+  }
+}
+
+/**
+ * Replaces the league table rows and shows a message for an empty search result.
+ * @param {object[]} leagues The matching leagues.
+ */
+function renderLeagues(leagues) {
+  const results = document.querySelector('#sportsdb-results');
+  results.replaceChildren();
+
+  for (const league of leagues) {
+    const row = results.insertRow();
+    row.insertCell().textContent = league.idLeague;
+    row.insertCell().textContent = league.strLeague;
+    row.insertCell().textContent = league.strSport;
+    row.insertCell().textContent = league.strCountry;
+  }
+
+  document.querySelector('#sportsdb-empty').hidden = results.rows.length > 0;
+}
+
+document.querySelector('#sportsdb-form').addEventListener('submit', handleSportsDBSubmit);
 
 function readCreateForm() {
   const fields = {
